@@ -86,7 +86,13 @@ export default function PacienteFormModal({ paciente, onClose, onSaved }) {
     setLoading(false)
 
     if (error) {
-      setError(error.message)
+      const conflictoDni = error.code === '23505' &&
+        `${error.message ?? ''} ${error.details ?? ''}`.includes('pacientes_dni_key')
+      setError(conflictoDni
+        ? esEdicion
+          ? 'Ese DNI ya está asociado a otro paciente. Verificá el número ingresado o buscá la ficha que ya lo tiene.'
+          : 'Ya existe una ficha de paciente con ese DNI. Buscá el DNI en el listado y revisá la ficha existente antes de intentar otra alta.'
+        : error.message)
       return
     }
 
