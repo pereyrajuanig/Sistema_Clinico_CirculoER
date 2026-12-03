@@ -1,106 +1,161 @@
 # Especificación de Requisitos de Software (ERS)
 ## Sistema de Historia Clínica — Círculo de Retirados y Pensionados de la Policía de Entre Ríos
 
+*Última actualización: diciembre 2026. Refleja el sistema en producción. El detalle técnico
+de cada decisión está en `CLAUDE.md`; los requerimientos formales, en
+`requerimientos-funcionales-no-funcionales.md`.*
+
 ---
 
 ## 1. Datos generales del proyecto
 
-- [x] Cliente privado real (no es trabajo de facultad) — primer proyecto profesional del desarrollador
-- [x] Objetivo: sistema de gestión de historia clínica para uso interno de médicos y enfermeras
-- [x] Sin fecha límite fija, pero se busca arrancar a usarlo lo antes posible
+- [x] Cliente privado real — primer proyecto profesional del desarrollador
+- [x] Sistema de gestión de historia clínica para uso interno de médicos y enfermera
+- [x] **En producción y en uso diario** por los 3 profesionales
 
 ## 2. Usuarios y alcance de uso
 
-- [x] 3 usuarios en total: 2 médicos + 1 enfermera
-- [x] Todos con el mismo rol y permisos (no hay diferenciación por tipo de profesional)
-- [x] Uso desde 2 computadoras fijas, ya existentes en el lugar
-- [x] Conexión a internet estable disponible → **no se necesita soporte offline**
-- [x] Contexto de usuarios: personas grandes, algunos no cómodos con la tecnología → prioridad en simplicidad de uso
+- [x] 3 usuarios: 2 médicos y 1 enfermera (Amanda)
+- [x] Todos con el mismo rol y los mismos permisos
+- [x] Uso desde las 2 computadoras del consultorio; también responsive para celular y tablet
+- [x] Conexión a internet estable → **sin soporte offline** (la PWA es solo para instalar la app)
+- [x] Usuarios mayores, poco cómodos con la tecnología → prioridad absoluta en simplicidad
 
 ## 3. Alcance funcional
 
-- [x] Cualquiera de los 3 profesionales puede atender a cualquier paciente
-- [x] Todos ven la misma historia clínica completa (sin compartimentación entre profesionales)
-- [x] No hay derivaciones formales entre profesionales (se anotan en observaciones si hace falta)
-- [x] No se maneja turnos/agenda por ahora (queda afuera del alcance inicial, posible mejora futura)
-- [x] Sistema cerrado: sin integración con obra social ni laboratorios
-- [ ] *Posible mejora futura*: integración para recordatorios por WhatsApp
+- [x] Cualquier profesional puede atender a cualquier paciente y ve la historia clínica completa
+- [x] Sin derivaciones formales entre profesionales
+- [x] Sistema cerrado: sin integración con obras sociales ni laboratorios
+- [ ] *Descartado por ahora, no eliminado*: agenda/turnos y próximos controles (RF-20)
+- [ ] *Descartado por ahora*: recordatorios por WhatsApp (la API oficial tiene costo por mensaje)
 
-## 4. Modelo de datos (definido, cerrado y ya creado en Supabase)
+## 4. Autenticación y seguridad
 
-**PACIENTE**
-- [x] Nombre, apellido, DNI, fecha de nacimiento, sexo/género
-- [x] Teléfono, dirección
-- [x] Contacto de un familiar/referencia (exigido por Ley 26.529)
-- [x] Obra social / n° de afiliado
-- [x] Grupo sanguíneo, ocupación, estado civil
+- [x] **Acceso individual por profesional** (desde el 19/10/2026): se elige el nombre en pantalla
+  y se ingresa la contraseña propia. Tres cuentas, vinculadas por `profesionales.auth_user_id`.
+  La cuenta que antes se compartía quedó para Amanda; los médicos tienen cuentas nuevas
+- [x] En el primer ingreso se exige cambiar la contraseña provisoria
+- [x] Sesión persistente por computadora, con cierre tras **25 minutos de inactividad**
+- [x] "Cambiar usuario" sin cerrar la app, respetando el aviso de consulta sin guardar
+- [x] Cada carga queda registrada automáticamente a nombre de quien tiene la sesión
+- [x] Sin pantalla pública de registro: las cuentas se administran desde Supabase
+- [x] RLS en todas las tablas: solo profesionales autenticados y vinculados acceden a los datos
+- [x] Baja lógica con auditoría en las tablas clínicas (nada clínico se borra físicamente)
+- [x] Interfaz con contraste WCAG AA y botones reconocibles como tales
 
-**ANTECEDENTE** (tabla flexible: tipo + descripción)
-- [x] Tipos soportados: alergia, patológico, quirúrgico, familiar/hereditario, hábito, vacuna, medicación crónica
+*Reemplazado:* el login único compartido y el selector "¿Quién atiende?" fueron etapas
+intermedias. Los reemplazó el acceso individual.
 
-**CONSULTA** (núcleo del sistema)
-- [x] Motivo, examen físico, diagnóstico, tratamiento, medicación, evolución, pronóstico, próximo control, observaciones
-- [x] Signos vitales incluidos directo en la consulta (siempre van juntos, nunca sueltos): presión arterial, frecuencia cardíaca, temperatura, frecuencia respiratoria, saturación de oxígeno, peso, talla, glucemia
-- [x] Vinculada al profesional que atendió (para trazabilidad/auditoría médico-legal)
+## 5. Modelo de datos (vigente)
 
-**DOCUMENTO**
-- [x] Adjuntos opcionales por consulta (estudios, análisis, fichas escaneadas)
+**PACIENTES** — nombre, apellido, DNI (solo dígitos, único), fecha de nacimiento, sexo (F/M),
+teléfono, dirección, contacto familiar, obra social, grupo sanguíneo (selector fijo),
+ocupación, estado civil. Sin borrado físico.
 
-**PROFESIONALES**
-- [x] Uno por profesional (no un usuario único compartido), extiende auth.users de Supabase
+**ANTECEDENTES** — historia pasada: alergia, quirúrgico, familiar, hábito, vacuna.
+Con resaltado de color opcional (6 colores, como el resaltador de las fichas en papel).
 
-## 5. Autenticación y seguridad
+**PATOLOGIAS** — diagnósticos vigentes: nombre + estado (Activa / Controlada / Resuelta) +
+observaciones. Mismo resaltado de color. *Reemplazó al tipo "patológico" de antecedentes.*
 
-- [x] Sesión persistente por computadora (no re-loguearse en cada uso)
-- [ ] Selector rápido de "quién atiende" al iniciar cada consulta (sin tipear usuario/contraseña) — pendiente de implementar
-- [x] Cada profesional tiene su propia contraseña personal, simple y sin restricciones excesivas
-- [ ] La sesión debe expirar después de un tiempo de inactividad — pendiente de implementar
-- [x] RLS habilitado en las 5 tablas: cualquier usuario autenticado tiene acceso completo (ya que los 3 tienen el mismo rol)
-- [x] No hay pantalla pública de registro — los usuarios se dan de alta manualmente desde el dashboard de Supabase
+**MEDICACION** — medicación habitual: nombre + dosis. *Reemplazó al tipo "medicación crónica"
+de antecedentes.* Distinta del campo de texto "medicación" de cada consulta.
 
-## 6. Migración de datos
+**CONSULTAS** — fecha y hora, profesional, motivo, tratamiento (en pantalla figura como
+"Antecedentes/patologías", a pedido del cliente), conclusión y signos vitales
+(presión, frecuencia cardíaca, temperatura, frecuencia respiratoria, saturación, peso, talla,
+glucemia). Las columnas viejas (examen físico, diagnóstico, medicación, pronóstico, próximo
+control, observaciones) siguen en la base sin pedirse, por si se retoman.
 
-- [x] Existen fichas en papel, pero son muchas y con letra difícil de leer
-- [x] Decisión: no migrar estructuradamente. Cuando un paciente con ficha vieja vuelve, se escanea/fotografía y se adjunta como documento a su historia digital
+**RESULTADOS_LABORATORIO** — 22 tipos de examen precargados; se carga solo el resultado.
 
-## 7. Infraestructura y hosting
+**DOCUMENTOS** — adjuntos por consulta, en almacenamiento privado.
 
-- [x] Backend: Supabase (Postgres + Auth + Storage + RLS), plan gratuito por ahora
-- [x] Proyecto de Supabase creado (organización propia, separada de otros proyectos personales)
-- [x] Frontend: React + Vite + Tailwind v4, gestor de paquetes **pnpm** (no npm)
-- [x] Repositorio en GitHub: privado — `pereyrajuanig/Sistema_Clinico_CirculoER`
-- [x] Entorno de desarrollo: Windows, configurado desde cero (PC recién formateada)
-- [ ] **Pendiente**: automatizar ping periódico para evitar la pausa por inactividad del plan gratuito (GitHub Actions)
-- [ ] **Pendiente**: automatizar backup periódico de la base de datos (GitHub Actions + pg_dump), ya que el plan gratuito no incluye backups
-- [ ] **Pendiente**: agregar PWA (vite-plugin-pwa) para que se pueda "instalar" en las 2 computadoras — no bloquea el desarrollo
+**MEDICAMENTOS** — catálogo: marca comercial, droga, presentación (selector fijo, incluye
+"Combinado" y "Otra"), concentración, activo (dar de baja / reactivar).
 
-## 8. Temas administrativos pendientes (no bloquean el desarrollo, pero hay que resolverlos)
+**LOTES** — uno por ingreso, cada uno con su propia fecha de vencimiento.
 
-- [ ] Hablar con el presidente de la entidad sobre pagos/temas legales (el contacto actual, la enfermera, es solo para consultas clínicas)
-- [ ] Definir a nombre de quién queda la cuenta de Supabase el día que se decida pagar el plan Pro ($25/mes, sin descuento anual oficial pero con opción de cargar saldo por adelantado)
-- [ ] Definir quién se hace cargo del mantenimiento del sistema a largo plazo (no hablado todavía)
+**MOVIMIENTOS_STOCK** — libro contable inmutable: entrada, salida (siempre con paciente) y
+baja (vencidos o dañados, sin paciente). El stock nunca se edita: se calcula.
 
-## 9. Estado actual de desarrollo
+**AUDITORIA** — copia completa del registro antes de cada edición o baja clínica.
 
-**Hecho:**
-- [x] Estructura del proyecto (React + Vite + Tailwind + Supabase client) armada y en GitHub
-- [x] Login funcional: autenticación contra Supabase Auth, sesión persistente, redirección automática al loguearse
-- [x] Rutas protegidas (sin sesión, redirige a `/login`)
-- [x] Pantalla de Pacientes: listado real conectado a la tabla `pacientes`, con buscador por nombre/apellido/DNI
-- [x] Alta de paciente nuevo (modal con formulario, todos los campos del modelo)
-- [x] `CLAUDE.md` creado para dar contexto persistente a Claude Code
+**PROFESIONALES** — catálogo de las 3 personas, vinculado a sus cuentas de acceso.
 
-**Pendiente (próximos pasos de desarrollo):**
-- [ ] Vista de historia clínica de un paciente (consultas + antecedentes)
-- [ ] Selector de "quién atiende" al iniciar una consulta
-- [ ] Formulario de nueva consulta (con signos vitales)
-- [ ] Carga de documentos adjuntos
-- [ ] Timeout de sesión por inactividad
+## 6. Funcionalidades en producción
 
-## 10. Preferencias de trabajo (con Claude)
+**Pacientes**
+- [x] Listado con búsqueda (nombre, apellido, DNI) y orden por columna
+- [x] Alta y edición; DNI normalizado; aviso claro si el DNI ya existe (nunca pisa datos)
 
-- [x] "add md" → sumar lo nuevo a este documento
-- [x] "commit" → dar el mensaje de commit resumiendo lo hecho
+**Ficha del paciente (historia clínica)**
+- [x] Diseño de "cuaderno continuo": consultas en orden cronológico, la nueva al final,
+  sin pestañas ni modales para cargar
+- [x] Tres columnas en escritorio: datos y alergias a la izquierda, consultas al centro,
+  resumen (patologías, antecedentes resaltados, medicación actual) a la derecha, fijas al scrollear
+- [x] Alerta visible de alergias (RF-17)
+- [x] Consulta simplificada a 3 campos de texto; signos vitales desplegables
+- [x] Alta rápida de medicación habitual desde la consulta
+- [x] Accesos rápidos a antecedentes/patologías y laboratorio desde la consulta en curso
+- [x] **Borradores automáticos** de la consulta, con aviso al salir sin guardar
+- [x] Antecedentes y patologías en una sola sección, con un único botón de alta
+- [x] Laboratorio agrupado por tipo de examen
+- [x] Editar y eliminar (baja lógica con auditoría) en todas las secciones clínicas
+- [x] Exportar a PDF: variante Completa y variante Resumen (RF-19)
+
+**Consultas y búsquedas**
+- [x] "Últimas consultas": feed de las 50 consultas más recientes de todos los pacientes
+- [x] Buscador de pacientes por medicación o patología
+
+**Medicamentos y stock**
+- [x] Catálogo con buscador por marca o droga; pantalla aparte de medicamentos dados de baja
+- [x] Entrada de stock con alta de medicamento nuevo en el mismo paso; selector con filtro por teclado
+- [x] **Salidas repartidas entre varios lotes**, propuestas por vencimiento y ajustables
+  (operación atómica validada en el servidor)
+- [x] Los lotes vencidos no se ofrecen para salidas
+- [x] Baja de stock vencido o dañado, sin inventar un paciente
+- [x] Corrección de movimientos con un movimiento compensatorio (nunca se edita el original)
+- [x] Corrección de la cantidad de un lote que todavía no tuvo salidas
+- [x] Alertas de lotes vencidos y por vencer (RF-26), en columna izquierda fija
+- [x] Historial global de movimientos con filtros y exportación a PDF (por medicamento o
+  reporte general por fechas)
+- [x] "Consumo del mes"
+
+*Reemplazado:* la alerta de stock bajo mínimo (RF-25) se sacó a pedido del cliente: un umbral
+único no sirve para todo el catálogo.
+
+## 7. Migración de datos
+
+- [x] Las fichas en papel no se transcriben: al volver un paciente, se escanea su ficha y se
+  adjunta como documento
+
+## 8. Infraestructura y calidad
+
+- [x] Supabase (plan gratuito) + Vercel, desplegado desde `main`
+- [x] Pull Request obligatorio a `main` con CI (lint + tests + build) en verde
+- [x] Tests automatizados con Vitest
+- [x] Backup semanal automático a un repositorio privado separado
+- [x] Ping anti-pausa de Supabase cada 3 días
+- [x] PWA instalable, con aviso de actualización que nunca recarga sola y chequeo cada 5 minutos
+- [x] Responsive para celular y tablet
+- [x] Optimizaciones de rendimiento (índices, consultas en paralelo, carga diferida por pantalla)
+
+## 9. Temas administrativos
+
+- [x] Charla con el presidente de la entidad realizada; trabajo inicial cobrado
+- [ ] Mejoras nuevas pedidas por los médicos: definir alcance y presupuesto antes de desarrollarlas
+
+## 10. Pendientes
+
+- [ ] Definir con el cliente qué va en la columna derecha de la pantalla de Medicamentos
+- [ ] Cotizar y desarrollar las mejoras nuevas pedidas por los médicos
+
+## 11. Preferencias de trabajo (con Claude)
+
+- "add md" → sumar lo nuevo a este documento
+- "commit" → dar el mensaje de commit resumiendo lo hecho
+- SQL siempre en texto en el chat, no como archivo
 
 ---
-*Documento vivo: se actualiza a medida que se toman nuevas decisiones, surgen cambios de alcance, o avanza el desarrollo.*
+*Documento vivo: se actualiza a medida que cambian decisiones o avanza el desarrollo.*
