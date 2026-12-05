@@ -8,6 +8,9 @@ todos con los mismos permisos. Requisitos: `ers-historia-clinica.md` y
 y las verificaciones hechas están en `docs/historial-decisiones.md`: leelo solo si vas a tocar
 un tema y necesitás su contexto.
 
+Si en la PC hay un `AGENTS.md` (de Codex, septiembre 2026), está desactualizado: describe el login
+compartido con selectores "¿Quién atiende?". Ante cualquier diferencia, manda este archivo.
+
 ## Stack
 
 - React + Vite + Tailwind v4 + **pnpm (nunca npm)**; react-router-dom (`createBrowserRouter`)

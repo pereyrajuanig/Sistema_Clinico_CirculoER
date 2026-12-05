@@ -2578,3 +2578,13 @@ tengo forma de autenticarlo para aplicar esto por API, ver el gotcha de arriba):
 - Cuando el usuario pide un "commit", dar el mensaje de commit resumiendo lo hecho
 - Priorizar simplicidad: el usuario formateó su PC recientemente y está reinstalando
   herramientas de desarrollo de a poco, no asumir nada preinstalado
+
+## Traído desde Codex (dic 2026)
+
+- El `AGENTS.md` de Codex (septiembre 2026) quedó desactualizado: describe el login compartido con
+  selectores "¿Quién atiende?", reemplazado por la identidad de sesión individual. Manda `CLAUDE.md`.
+- **DNI duplicado en el alta general de pacientes (PR #29, mergeado y desplegado el 03/12/2026):**
+  el formulario de Nuevo paciente mostraba el error crudo de PostgreSQL (`pacientes_dni_key`, código
+  `23505`). Se aplicó el mismo criterio que el alta rápida desde salidas de medicamentos: al crear,
+  avisa que ya existe una ficha con ese DNI y sugiere buscarla; al editar, avisa que el DNI pertenece
+  a otra ficha. La restricción única se conserva y nunca se pisan datos automáticamente.
