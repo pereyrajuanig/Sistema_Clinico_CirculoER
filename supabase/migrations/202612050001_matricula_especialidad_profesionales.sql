@@ -17,7 +17,11 @@ update public.profesionales set matricula = '12879', especialidad = 'Lic. en Enf
   where id = '409909fe-7e5a-4f39-8ae2-fc9767b41a83';
 
 -- Misma función de siempre, solo se amplía lo que devuelve (ver
--- 202610190003_password_primer_ingreso.sql para la versión anterior).
+-- 202610190003_password_primer_ingreso.sql para la versión anterior). Postgres no permite
+-- `create or replace` cuando cambia el tipo de retorno de una función que devuelve una
+-- tabla (agregar columnas al `returns table` cuenta como un tipo de fila distinto) — hay
+-- que borrarla primero.
+drop function if exists public.identidad_profesional_actual();
 create or replace function public.identidad_profesional_actual()
 returns table (id uuid, nombre text, matricula text, especialidad text, debe_cambiar_password boolean)
 language sql stable security definer set search_path = ''
