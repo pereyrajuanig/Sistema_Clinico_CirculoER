@@ -20,6 +20,7 @@ import { TIPOS_EXAMEN } from '@/lib/laboratorio'
 import { formatearDni } from '@/lib/dni'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { calcularEdad, formatearMayuscula } from '@/lib/pacientes'
+import { identificarProfesional } from '@/lib/profesionales'
 
 const CAMPOS_CONSULTA = [
   ['motivo', 'Motivo'],
@@ -121,7 +122,7 @@ export default function HistoriaClinica() {
           // lee de la más vieja a la más nueva, como las páginas de un cuaderno
           supabase
             .from('consultas')
-            .select('*, profesionales!profesional_id(nombre)')
+            .select('*, profesionales!profesional_id(nombre, matricula, especialidad)')
             .eq('paciente_id', id)
             .is('eliminado_en', null)
             .order('fecha', { ascending: true }),
@@ -1062,7 +1063,7 @@ function ConsultaCard({ consulta: c, documentos, onDocumentoSubido, onEditar, on
         </span>
         <div className="flex items-center gap-3">
           <span className="text-sm text-text-secondary">
-            Profesional: {c.profesionales?.nombre || 'sin asignar'}
+            Profesional: {identificarProfesional(c.profesionales) || 'sin asignar'}
           </span>
           <button onClick={onEditar} className="text-sm text-text-secondary hover:text-text-primary underline">
             Editar

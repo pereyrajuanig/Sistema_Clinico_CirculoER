@@ -213,7 +213,7 @@ export default function ConsultaEntryForm({ pacienteId, consulta, onClose, onSav
           ...camposClinicos,
         })
 
-    const { data, error } = await query.select('*, profesionales!profesional_id(nombre)').single()
+    const { data, error } = await query.select('*, profesionales!profesional_id(nombre, matricula, especialidad)').single()
 
     setLoading(false)
 

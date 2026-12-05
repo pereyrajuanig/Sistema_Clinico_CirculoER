@@ -2588,3 +2588,54 @@ tengo forma de autenticarlo para aplicar esto por API, ver el gotcha de arriba):
   `23505`). Se aplicó el mismo criterio que el alta rápida desde salidas de medicamentos: al crear,
   avisa que ya existe una ficha con ese DNI y sugiere buscarla; al editar, avisa que el DNI pertenece
   a otra ficha. La restricción única se conserva y nunca se pisan datos automáticamente.
+
+## Matrícula y especialidad de profesionales (05/12/2026)
+
+Pedido explícito del cliente, con dos sellos/firmas como referencia (Dr. Mario Tizzoni —
+Médico Cardiólogo — M.P. 7030; Lic. Silvestre Amanda — enfermería, Policía de Entre Ríos
+Of. Ppal. — M.P. 12879) más el dato suelto de la tercera profesional por chat (Dra.
+Cichitti Leticia — Médica Clínica — M.P. 7112). Es un dato legal/identificatorio
+importante que faltaba mostrar, tanto en el sistema como en los PDF para imprimir.
+
+**Columnas nuevas en `profesionales`** (migración
+`202612050001_matricula_especialidad_profesionales.sql`): `matricula` y `especialidad`,
+las dos `text` nullable. `matricula` se guarda SIN el prefijo "M.P." (solo el número, como
+texto) — el prefijo se agrega al mostrar (`formatearMatricula()` en
+`src/lib/profesionales.js`), mismo criterio que `formatearDni`/`formatFechaAR`: guardar
+crudo, formatear en un solo lugar compartido. Los tres registros existentes se
+actualizaron por `id` (confirmados antes por `select id, nombre from profesionales`, no
+por nombre — más seguro si dos profesionales tuvieran nombres parecidos).
+
+**`identidad_profesional_actual()` ampliada** para devolver también `matricula` y
+`especialidad` (antes solo `id, nombre, debe_cambiar_password`) — es la única forma en
+que el frontend conoce la identidad del profesional de la sesión (`AuthContext.jsx`), así
+que sin este cambio el objeto `profesional` nunca iba a traer los campos nuevos aunque la
+columna ya existiera en la tabla. Mismo patrón `security definer`/`search_path = ''` que
+ya tenía, solo se amplió el `returns table` y el `select`.
+
+**`src/lib/profesionales.js` (nuevo)**: `formatearMatricula()` y `identificarProfesional()`
+— esta última arma "Nombre — Especialidad — M.P. X" filtrando los que falten (útil para
+profesionales viejos que todavía no tengan especialidad/matrícula cargada).
+
+**Dónde se usa** (identificación clínica completa, con especialidad + matrícula):
+- `Header.jsx`: "Sesión de: {nombre} (M.P. X)" — compacto, solo matrícula, no especialidad
+  completa, para no alargar el header.
+- Atribución de una consulta, en los tres lugares que ya mostraban "Profesional: X": la
+  ficha del paciente (`HistoriaClinica.jsx`, `ConsultaCard`), el feed global
+  (`UltimasConsultas.jsx`) y el PDF de historia clínica (`pdfExport.js`,
+  `bloqueConsulta`) — ahí sí con nombre + especialidad + matrícula completos, porque es
+  justamente la identificación médico-legal que reproducen los sellos de referencia.
+  Los tres `select` que embeben `profesionales(nombre)` para una consulta (el fetch de
+  `HistoriaClinica.jsx`, el de `UltimasConsultas.jsx`, y el que devuelve
+  `ConsultaEntryForm.jsx` después de guardar) se ampliaron a `(nombre, matricula,
+  especialidad)` — si falta en alguno, la consulta recién guardada o el PDF muestran
+  matrícula/especialidad vacías hasta un refetch.
+
+**Deliberadamente fuera de alcance** (no se tocó, para no inflar el pedido): el
+"Responsable: X" de `ConfirmarConProfesionalModal.jsx` (confirmación de bajas, no una
+identificación clínica), el "Cargado por X" de antecedentes y los embeds de
+`usuario_id` en patologías/medicación (autoría de carga de datos, no firma de un acto
+médico), y toda la atribución de movimientos de stock
+(`HistorialMovimientos.jsx`/`pdfExportMedicamentos.js`). Si en algún momento se pide
+ahí también, es la misma receta: ampliar el `select` embebido y pasar por
+`identificarProfesional()`.
