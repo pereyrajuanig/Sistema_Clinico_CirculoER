@@ -176,13 +176,19 @@ function bloqueConsulta(c) {
 
   const bloque = [
     {
+      // Anchos explícitos a propósito: sin esto, pdfmake reparte el ancho entre las dos
+      // columnas estimando el contenido con la métrica de la fuente regular, y subestima el
+      // ancho real de un texto en negrita — el profesional (nombre + especialidad +
+      // matrícula) terminaba cortándose a la mitad de una palabra. `auto` para la fecha
+      // (corta, ancho fijo) y `*` para el profesional (se lleva todo el resto de la fila).
       columns: [
-        { text: formatFechaHoraAR(c.fecha), style: 'subseccion' },
+        { text: formatFechaHoraAR(c.fecha), style: 'subseccion', width: 'auto' },
         {
           text: `Profesional: ${identificarProfesional(c.profesionales) || 'sin asignar'}`,
           style: 'normal',
           bold: true,
           alignment: 'right',
+          width: '*',
         },
       ],
     },
