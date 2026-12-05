@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import Header from '@/components/Header'
 import { formatearDni } from '@/lib/dni'
+import { identificarProfesional } from '@/lib/profesionales'
 
 const LIMITE = 50
 
@@ -57,7 +58,7 @@ export default function UltimasConsultas() {
 
       const { data, error } = await supabase
         .from('consultas')
-        .select('*, pacientes(id, nombre, apellido, dni), profesionales!profesional_id(nombre)')
+        .select('*, pacientes(id, nombre, apellido, dni), profesionales!profesional_id(nombre, matricula, especialidad)')
         .is('eliminado_en', null)
         .order('fecha', { ascending: false })
         .limit(LIMITE)
@@ -121,7 +122,7 @@ function ConsultaFeedCard({ consulta: c }) {
         <div className="flex items-center gap-3">
           <span className="text-sm text-text-secondary">{formatFechaHora(c.fecha)}</span>
           <span className="text-sm text-text-secondary">
-            Profesional: {c.profesionales?.nombre || 'sin asignar'}
+            Profesional: {identificarProfesional(c.profesionales) || 'sin asignar'}
           </span>
         </div>
       </div>

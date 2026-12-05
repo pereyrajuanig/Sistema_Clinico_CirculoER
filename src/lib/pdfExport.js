@@ -1,5 +1,6 @@
 import { formatearDni } from '@/lib/dni'
 import { calcularEdad, formatearMayuscula } from '@/lib/pacientes'
+import { identificarProfesional } from '@/lib/profesionales'
 import { TIPOS_ANTECEDENTE } from '@/lib/antecedentes'
 import { TIPOS_EXAMEN } from '@/lib/laboratorio'
 import {
@@ -178,7 +179,7 @@ function bloqueConsulta(c) {
       columns: [
         { text: formatFechaHoraAR(c.fecha), style: 'subseccion' },
         {
-          text: `Profesional: ${c.profesionales?.nombre || 'sin asignar'}`,
+          text: `Profesional: ${identificarProfesional(c.profesionales) || 'sin asignar'}`,
           style: 'chico',
           alignment: 'right',
         },

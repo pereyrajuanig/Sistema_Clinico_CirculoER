@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useAuth } from '@/lib/AuthContext'
+import { formatearMatricula } from '@/lib/profesionales'
 import logo from '@/assets/Logo-Circulo_FondoTransparente.png'
 
 // Header compartido por todas las pantallas. Por debajo de lg (1024px) — cualquier celular
@@ -61,7 +62,12 @@ export default function Header({ title, subtitle, navLink, actions = [] }) {
           <div className="min-w-0">
             <h1 className="text-2xl lg:text-4xl font-bold text-text-primary truncate">{title}</h1>
             {subtitle}
-            <p className="text-sm text-text-secondary">Sesión de: <span className="font-semibold text-text-primary">{profesional?.nombre}</span></p>
+            <p className="text-sm text-text-secondary">
+              Sesión de: <span className="font-semibold text-text-primary">{profesional?.nombre}</span>
+              {formatearMatricula(profesional?.matricula) && (
+                <span className="text-text-secondary"> ({formatearMatricula(profesional.matricula)})</span>
+              )}
+            </p>
           </div>
           {navLink && (
             <>
