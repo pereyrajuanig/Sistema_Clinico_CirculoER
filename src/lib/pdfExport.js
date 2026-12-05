@@ -180,7 +180,8 @@ function bloqueConsulta(c) {
         { text: formatFechaHoraAR(c.fecha), style: 'subseccion' },
         {
           text: `Profesional: ${identificarProfesional(c.profesionales) || 'sin asignar'}`,
-          style: 'chico',
+          style: 'normal',
+          bold: true,
           alignment: 'right',
         },
       ],
