@@ -197,7 +197,7 @@ export default function LotesMedicamentoModal({ medicamentoId, medicamentoNombre
                           onClick={() => setLoteParaBaja(l)}
                           className="text-sm text-text-primary underline"
                         >
-                          Dar de baja stock
+                          {vencido ? 'Descartar vencido' : 'Descartar unidades'}
                         </button>
                       )}
                     </div>

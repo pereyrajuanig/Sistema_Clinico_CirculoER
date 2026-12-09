@@ -4,6 +4,7 @@ import MedicamentoFormModal from '@/components/MedicamentoFormModal'
 import EntradaStockModal from '@/components/EntradaStockModal'
 import SalidaStockModal from '@/components/SalidaStockModal'
 import LotesMedicamentoModal from '@/components/LotesMedicamentoModal'
+import DarDeBajaLoteModal from '@/components/DarDeBajaLoteModal'
 import Header from '@/components/Header'
 import { formatearPresentacion, identificarMedicamento } from '@/lib/medicamentos'
 import { hoyLocalISO, sumarDiasISO, loteVencido } from '@/lib/stock'
@@ -25,6 +26,7 @@ export default function Medicamentos() {
   const [editingMedicamento, setEditingMedicamento] = useState(null)
   const [medicamentoParaLotes, setMedicamentoParaLotes] = useState(null)
   const [busqueda, setBusqueda] = useState('')
+  const [loteParaDescartar, setLoteParaDescartar] = useState(null)
 
   async function fetchTodo() {
     setLoading(true)
@@ -38,7 +40,7 @@ export default function Medicamentos() {
       supabase.from('stock_por_medicamento').select('medicamento_id, stock_total'),
       supabase
         .from('stock_por_lote')
-        .select('lote_id, medicamento_id, numero_lote, fecha_vencimiento')
+        .select('lote_id, medicamento_id, numero_lote, fecha_vencimiento, stock_actual')
         .gt('stock_actual', 0)
         .lte('fecha_vencimiento', sumarDiasISO(hoyLocalISO(), 30))
         .order('fecha_vencimiento', { ascending: true }),
@@ -77,6 +79,14 @@ export default function Medicamentos() {
   const lotesProximosAVencer = lotesPorVencer.filter((l) => !loteVencido(l.fecha_vencimiento))
   const hayAlertas = lotesPorVencer.length > 0
 
+  // Cuántos lotes vencidos con stock tiene cada medicamento: etiqueta "Lote vencido" en su fila
+  // y aviso al intentar desactivarlo.
+  const vencidosPorMedicamento = useMemo(() => {
+    const conteo = {}
+    for (const l of lotesVencidos) conteo[l.medicamento_id] = (conteo[l.medicamento_id] || 0) + 1
+    return conteo
+  }, [lotesVencidos])
+
   // Busca por marca comercial (nombre) o droga — las alertas de arriba siguen mirando
   // TODOS los medicamentos, esto solo filtra lo que se ve en la tabla. La tabla principal
   // solo muestra medicamentos activos — los dados de baja viven en /medicamentos/inactivos
@@ -104,11 +114,10 @@ export default function Medicamentos() {
     setEditingMedicamento(null)
   }
 
-  async function handleDarDeBaja(medicamento) {
-    if (!window.confirm(`¿Dar de baja "${identificarMedicamento(medicamento)}"? No va a poder elegirse para nuevas entradas de stock y pasa a la lista de "Medicamentos dados de baja" — sigue existiendo en el historial y se puede reactivar en cualquier momento.`)) {
-      return
-    }
-
+  // "Desactivar medicamento" (antes "Dar de baja"): ya no está en la fila, se llega desde
+  // Editar, que confirma y avisa si quedan stock o lotes vencidos. Devuelve un mensaje de error
+  // para mostrarlo en el modal, o nada si salió bien.
+  async function handleDesactivar(medicamento) {
     const { data, error } = await supabase
       .from('medicamentos')
       .update({ activo: false })
@@ -116,12 +125,17 @@ export default function Medicamentos() {
       .select('id, nombre, droga, concentracion, presentacion, presentacion_detalle, activo')
       .single()
 
-    if (error) {
-      setError(error.message)
-      return
-    }
+    if (error) return error.message
 
     setMedicamentos((prev) => prev.map((m) => (m.id === data.id ? data : m)))
+    setShowMedicamentoModal(false)
+    setEditingMedicamento(null)
+  }
+
+  function abrirLotesDesdeEdicion(medicamento) {
+    setShowMedicamentoModal(false)
+    setEditingMedicamento(null)
+    setMedicamentoParaLotes(medicamento)
   }
 
   function handleMovimientoRegistrado(cerrarModal) {
@@ -139,7 +153,7 @@ export default function Medicamentos() {
           variant: 'accent',
         }}
         actions={[
-          { label: 'Medicamentos dados de baja', to: '/medicamentos/inactivos', variant: 'secondary' },
+          { label: 'Medicamentos desactivados', to: '/medicamentos/inactivos', variant: 'secondary' },
           { label: '← Volver a pacientes', to: '/', variant: 'secondary' },
         ]}
       />
@@ -163,13 +177,24 @@ export default function Medicamentos() {
             <aside className="lg:sticky lg:top-4 bg-alert/10 border border-alert rounded-lg p-4 space-y-3">
               {lotesVencidos.length > 0 && (
                 <div>
-                  <p className="font-semibold text-text-primary">Lotes vencidos — sacar del stock</p>
-                  <ul className="text-text-primary text-base list-disc list-inside">
+                  <p className="font-semibold text-text-primary">Lotes vencidos — descartar del stock</p>
+                  {/* Cada lote tiene su propio botón: antes el aviso no llevaba a ningún lado y
+                      los profesionales terminaban usando "Dar de baja" del catálogo. */}
+                  <ul className="text-text-primary text-base space-y-3 mt-2">
                     {lotesVencidos.map((l) => (
-                      <li key={l.lote_id}>
-                        {nombreMedicamento(l.medicamento_id)}
-                        {l.numero_lote ? ` — Lote ${l.numero_lote}` : ' — sin número de lote'} — venció{' '}
-                        {formatFecha(l.fecha_vencimiento)}
+                      <li key={l.lote_id} className="space-y-1">
+                        <p>
+                          {nombreMedicamento(l.medicamento_id)}
+                          {l.numero_lote ? ` — Lote ${l.numero_lote}` : ' — sin número de lote'} — venció{' '}
+                          {formatFecha(l.fecha_vencimiento)} — {l.stock_actual} unidades
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setLoteParaDescartar(l)}
+                          className="btn-secondary w-full"
+                        >
+                          Descartar vencido
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -242,7 +267,18 @@ export default function Medicamentos() {
 
                         return (
                           <tr key={m.id} className="border-b border-border last:border-0">
-                            <td className="px-4 py-3 text-text-primary">{m.nombre}</td>
+                            <td className="px-4 py-3 text-text-primary">
+                              {m.nombre}
+                              {vencidosPorMedicamento[m.id] > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setMedicamentoParaLotes(m)}
+                                  className="ml-2 inline-block text-sm font-semibold bg-alert/10 border border-alert rounded px-2 py-0.5 whitespace-nowrap"
+                                >
+                                  Lote vencido
+                                </button>
+                              )}
+                            </td>
                             <td className="px-4 py-3 text-text-primary">{m.concentracion || '—'}</td>
                             <td className="px-4 py-3 text-text-primary">{m.droga || '—'}</td>
                             <td className="px-4 py-3 text-text-primary">{formatearPresentacion(m) || '—'}</td>
@@ -252,6 +288,12 @@ export default function Medicamentos() {
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap gap-3">
                                 <button
+                                  onClick={() => setMedicamentoParaLotes(m)}
+                                  className="text-sm text-text-primary underline whitespace-nowrap"
+                                >
+                                  Lotes y vencimientos
+                                </button>
+                                <button
                                   onClick={() => {
                                     setEditingMedicamento(m)
                                     setShowMedicamentoModal(true)
@@ -259,18 +301,6 @@ export default function Medicamentos() {
                                   className="text-sm text-text-secondary hover:text-text-primary underline"
                                 >
                                   Editar
-                                </button>
-                                <button
-                                  onClick={() => setMedicamentoParaLotes(m)}
-                                  className="text-sm text-text-secondary hover:text-text-primary underline"
-                                >
-                                  Ver lotes
-                                </button>
-                                <button
-                                  onClick={() => handleDarDeBaja(m)}
-                                  className="text-sm text-text-primary underline"
-                                >
-                                  Dar de baja
                                 </button>
                               </div>
                             </td>
@@ -294,6 +324,22 @@ export default function Medicamentos() {
             setEditingMedicamento(null)
           }}
           onSaved={handleMedicamentoGuardado}
+          onDesactivar={handleDesactivar}
+          onVerLotes={abrirLotesDesdeEdicion}
+          stockTotal={editingMedicamento ? stockPorMedicamento[editingMedicamento.id] || 0 : 0}
+          lotesVencidos={editingMedicamento ? vencidosPorMedicamento[editingMedicamento.id] || 0 : 0}
+        />
+      )}
+
+      {loteParaDescartar && (
+        <DarDeBajaLoteModal
+          lote={loteParaDescartar}
+          medicamentoNombre={nombreMedicamento(loteParaDescartar.medicamento_id)}
+          onClose={() => setLoteParaDescartar(null)}
+          onRegistrado={() => {
+            setLoteParaDescartar(null)
+            fetchTodo()
+          }}
         />
       )}
 
