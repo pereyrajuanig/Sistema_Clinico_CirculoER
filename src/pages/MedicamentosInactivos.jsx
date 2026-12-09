@@ -81,7 +81,7 @@ export default function MedicamentosInactivos() {
   return (
     <div className="min-h-screen bg-background">
       <Header
-        title="Medicamentos dados de baja"
+        title="Medicamentos desactivados"
         actions={[{ label: '← Volver a medicamentos', to: '/medicamentos', variant: 'secondary' }]}
       />
 
@@ -93,7 +93,7 @@ export default function MedicamentosInactivos() {
             <p className="p-10 text-center text-text-secondary text-base">Cargando...</p>
           ) : medicamentos.length === 0 ? (
             <p className="p-10 text-center text-text-secondary text-base">
-              No hay medicamentos dados de baja.
+              No hay medicamentos desactivados.
             </p>
           ) : (
             <div className="overflow-x-auto">

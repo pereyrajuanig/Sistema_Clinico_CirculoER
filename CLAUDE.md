@@ -52,7 +52,9 @@ compartido con selectores "¿Quién atiende?". Ante cualquier diferencia, manda 
 
 ## Medicamentos y stock — reglas
 
-- `medicamentos.activo` = baja de catálogo (no es baja clínica, sin auditoría).
+- `medicamentos.activo` = baja de catálogo (no es baja clínica, sin auditoría). En la UI se llama
+  **"Desactivar medicamento"** y vive en el modal Editar; el descarte de stock (`tipo: 'baja'`) se
+  llama **"Descartar vencido"/"Descartar unidades"**. No volver a usar "Dar de baja" para ninguno.
 - Columna `nombre` se rotula **"Marca Comercial"**. En referencias de una línea usar
   `identificarMedicamento()` (nombre + concentración), y pedir `concentracion` en los embeds.
 - `movimientos_stock` (`entrada`/`salida`/`baja`) **nunca se edita ni borra**: se corrige con un

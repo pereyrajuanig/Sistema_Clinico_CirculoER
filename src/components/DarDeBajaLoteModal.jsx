@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabaseClient'
 import { useAuth } from '@/lib/AuthContext'
 import { loteVencido } from '@/lib/stock'
 
-// Registra un movimiento tipo 'baja' — para sacar del stock unidades vencidas, dañadas o
+// "Descartar vencido" / "Descartar unidades" en la UI (antes "Dar de baja stock": se confundía
+// con "Dar de baja" del catálogo, que hoy es "Desactivar medicamento"). Registra un movimiento tipo 'baja' — para sacar del stock unidades vencidas, dañadas o
 // perdidas SIN fingir que se le administraron a un paciente real (eso es lo que hacía
 // "Registrar salida" antes de esto, la única forma que existía de descontar stock). A
 // diferencia de una salida, no pide paciente — pide motivo, que acá es obligatorio porque es
@@ -12,7 +13,8 @@ export default function DarDeBajaLoteModal({ lote, medicamentoNombre, onClose, o
   const { profesional } = useAuth()
   const profesionalId = profesional?.id
   const [cantidad, setCantidad] = useState(String(lote.stock_actual))
-  const [motivo, setMotivo] = useState(loteVencido(lote.fecha_vencimiento) ? 'Vencido' : '')
+  const vencido = loteVencido(lote.fecha_vencimiento)
+  const [motivo, setMotivo] = useState(vencido ? 'Vencido' : '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -25,7 +27,7 @@ export default function DarDeBajaLoteModal({ lote, medicamentoNombre, onClose, o
       return
     }
     if (!motivo.trim()) {
-      setError('Contá el motivo de la baja (vencido, dañado, etc.).')
+      setError('Contá el motivo del descarte (vencido, dañado, etc.).')
       return
     }
     const cantidadNum = Number(cantidad)
@@ -64,7 +66,9 @@ export default function DarDeBajaLoteModal({ lote, medicamentoNombre, onClose, o
       <div className="bg-surface rounded-lg border border-border shadow-sm w-full max-w-md">
         <form onSubmit={handleSubmit}>
           <div className="px-4 sm:px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-semibold text-text-primary">Dar de baja stock</h2>
+            <h2 className="text-lg font-semibold text-text-primary">
+              {vencido ? 'Descartar vencido' : 'Descartar unidades'}
+            </h2>
             <p className="text-sm text-text-secondary">
               {medicamentoNombre} — lote {lote.numero_lote || '(sin número)'}
             </p>
@@ -113,7 +117,7 @@ export default function DarDeBajaLoteModal({ lote, medicamentoNombre, onClose, o
               Cancelar
             </button>
             <button type="submit" disabled={loading} className="btn-primary">
-              {loading ? 'Guardando...' : 'Dar de baja'}
+              {loading ? 'Guardando...' : 'Descartar'}
             </button>
           </div>
         </form>

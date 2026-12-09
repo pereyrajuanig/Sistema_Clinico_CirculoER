@@ -2639,3 +2639,16 @@ médico), y toda la atribución de movimientos de stock
 (`HistorialMovimientos.jsx`/`pdfExportMedicamentos.js`). Si en algún momento se pide
 ahí también, es la misma receta: ampliar el `select` embebido y pasar por
 `identificarProfesional()`.
+
+## Descarte de lotes vencidos rediseñado (dic 2026)
+
+Los profesionales usaban "Dar de baja" de la fila (que desactivaba el medicamento del catálogo)
+creyendo que descartaban un lote vencido. Cambios, sin tocar la base:
+- El cartel de lotes vencidos tiene un botón "Descartar vencido" por lote (abre `DarDeBajaLoteModal`
+  con cantidad y motivo "Vencido" precargados).
+- Verbos separados: "Desactivar medicamento" (catálogo) y "Descartar vencido/unidades" (stock).
+  "Medicamentos dados de baja" pasó a "Medicamentos desactivados".
+- "Desactivar medicamento" salió de la fila y quedó al pie del modal Editar, con confirmación que
+  avisa si quedan stock o lotes vencidos y ofrece descartarlos.
+- Las filas con lotes vencidos muestran la etiqueta "Lote vencido"; "Ver lotes" pasó a
+  "Lotes y vencimientos".
